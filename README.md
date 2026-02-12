@@ -100,3 +100,153 @@ JWT_SECRET=your-secret-key
 ---
 
 # 📂 Step 4 : Express Server Setup
+app.js file बनाएं।
+
+<h2>🧾 app.js Code Explanation</h2>
+🔹 Required Modules Import करना
+
+```js
+require('dotenv').config();
+const express = require('express');
+const passport = require('passport');
+const jwt = require('jsonwebtoken');
+const { Strategy: GoogleStrategy } = require('passport-google-oauth20');
+```
+👉 यह सभी जरूरी libraries import करता है।
+
+
+<h2>🔹 Express App Initialize करना</h2>
+
+```js
+const app = express();
+app.use(passport.initialize());
+```
+👉 Passport authentication middleware start करता है।
+
+
+<h2>🔹 Google OAuth Strategy Setup</h2>
+
+```js
+passport.use(new GoogleStrategy({
+  clientID: process.env.GOOGLE_CLIENT_ID,
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  callbackURL: '/auth/google/callback',
+},
+(accessToken, refreshToken, profile, done) => {
+  return done(null, profile);
+}));
+```
+👉 यह Google login process को handle करता है।<br>
+👉 Login के बाद Google user profile return करता है।
+
+
+<h2>🔹 Google Login Route</h2>
+
+```js
+app.get('/auth/google',
+  passport.authenticate('google', { scope: ['profile', 'email'] })
+);
+```
+👉 यह route Google login page पर redirect करता है।
+
+<h2>🔹 Google Callback Route</h2>
+
+```js
+app.get('/auth/google/callback',
+  passport.authenticate('google', { session: false }),
+  (req, res) => {
+    const token = jwt.sign(
+      { id: req.user.id, displayName: req.user.displayName },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    res.json({ token });
+  }
+);
+```
+👉 Login success होने पर JWT token generate करता है।<br>
+👉 Token client को JSON format में भेजता है।
+
+<h2>🔹 Server Start करना</h2>
+
+```js
+app.listen(3000, () => {
+  console.log('Server running on port 3000');
+});
+```
+👉 Server localhost:3000 पर run करेगा।
+
+<h2>aap.js Full Code in One Shot</h2>
+
+```js
+require('dotenv').config();
+const express = require('express');
+const passport = require('passport');
+const jwt = require('jsonwebtoken');
+const { Strategy: GoogleStrategy } = require('passport-google-oauth20');
+
+const app = express();
+
+app.use(passport.initialize());
+
+// Configure Passport to use Google OAuth 2.0 strategy
+passport.use(new GoogleStrategy({
+  clientID: process.env.GOOGLE_CLIENT_ID,
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  callbackURL: '/auth/google/callback',
+}, (accessToken, refreshToken, profile, done) => {
+  // Here, you would typically find or create a user in your database
+  // For this example, we'll just return the profile
+  return done(null, profile);
+}));
+
+// Route to initiate Google OAuth flow
+app.get('/auth/google',
+  passport.authenticate('google', { scope: ['profile', 'email'] })
+);
+
+// Callback route that Google will redirect to after authentication
+app.get('/auth/google/callback',
+  passport.authenticate('google', { session: false }),
+  (req, res) => {
+    // Generate a JWT for the authenticated user
+    const token = jwt.sign({ id: req.user.id, displayName: req.user.displayName }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    // Send the token to the client
+    res.json({ token });
+  }
+);
+app.listen(3000,()=>{
+    console.log('server running on port 3000')
+})
+```
+
+<h2>▶️ Project Run कैसे करें</h2>
+
+```
+node app.js
+```
+```
+npx nodemon app.js 
+```
+
+<h2>🧪 Testing</h2>
+Browser में open करें :
+
+```
+http://localhost:3000/auth/google
+```
+👉 Google login होगा<br>
+👉 Login success होने पर JWT token मिलेगा
+
+<h2>📁 Project Structure</h2>
+
+```
+google-auth-jwt
+│
+├── app.js
+├── .env
+├── package.json
+└── node_modules
+```
+# 👨‍💻 Author :  <a href='https://www.linkedin.com/in/manojkumarmeenasir/'>Manoj Kumar Meena</a>
